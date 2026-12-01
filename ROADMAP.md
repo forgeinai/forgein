@@ -11,13 +11,13 @@ This file covers what's shipped, what's in progress, and what's coming. It's upd
 - [x] `/forgein mem delete` — delete a synced memory file from cloud
 - [x] `/forgein sec` — heuristic security scan on staged diffs (8 vulnerability classes)
 - [x] `/forgein optimize` — word-boundary skill scoring + interactive install
-- [x] `/forgein auth` — device-code flow (open URL, approve in browser) or paste-to-chat fallback
+- [x] `forgein login` — device-code sign-in (approve in the browser); token stored 0600, never shown to the AI (CLI 0.5)
 - [x] `/forgein mem sync` — push/pull memory files to cloud; walk-up loop path resolution for all project structures
 - [x] `/forgein export <target>` — write context into any tool's native format
 - [x] `FORGEIN_NO_TELEMETRY=1` — suppress adapter telemetry from all CLI requests
 
 ### Adapters (all free)
-- [x] Claude Code — context served via `/forgein mem sync`; no background hooks or auto-injection
+- [x] Claude Code — `forgein setup` adds a SessionStart hook; every session starts with your context (CLI 0.5)
 - [x] MCP Server — JSON-RPC 2.0, stateless HTTP, auto-discovery at `/.well-known/mcp`
 - [x] Cursor — writes `.cursorrules`
 - [x] Windsurf — writes `.windsurfrules`
@@ -37,7 +37,6 @@ This file covers what's shipped, what's in progress, and what's coming. It's upd
 - [x] Browser extension — Chrome MV3, auto-injects context into ChatGPT and Gemini on click
 - [x] Installer audit trail — `/cli/install` issues a 302 redirect to the GitHub raw URL; deployed = source, structurally auditable
 - [x] SHA-256 release checksums — `CHECKSUMS.txt` in repo with `sha256` hashes for `install.sh` and `skills/forgein.md` per release
-- [x] Database row-level security — Postgres RLS on `memory_files`, `adapter_usage`, `memory_file_history`; tenant isolation enforced at DB layer (migration 0015)
 - [x] Telemetry opt-out — API respects `X-No-Telemetry: 1` header; no `adapter_usage` row recorded when opted out
 - [x] Privacy policy — field-by-field disclosure of adapter telemetry at `/privacy`; opt-out instructions included
 
