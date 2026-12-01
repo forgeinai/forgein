@@ -1,8 +1,9 @@
 # forgein release checksums
-# Verify before piping to shell:
+# The CLI binaries are verified by install.sh against SHA256SUMS in each GitHub release.
+# To verify the installer and skill yourself before piping to a shell:
 #   curl -fsSL https://raw.githubusercontent.com/forgeinai/forgein/main/install.sh | shasum -a 256
 #   curl -fsSL https://raw.githubusercontent.com/forgeinai/forgein/main/skills/forgein.md | shasum -a 256
 
-# Release: v0.4.0  (2026-07-14)
-1dd98337fb78de30859cc7f8be1e822c27c84036e1a276718979a69c77e56fe9  install.sh
-1f3352a31cb560447c9907b827b9dc532c8cee24f84a6dd0e205866436c703d8  skills/forgein.md
+# Release: cli-v0.5.0  (2026-12-01)
+cd24359f5c895178af218fe320ba45b198065d0c488fe9ed4bb27699e1217d97  install.sh
+5b7daa254b9448fd3111906057999cabe9c392274bee4b5bae77432b5f9358b3  skills/forgein.md

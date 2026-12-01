@@ -1,103 +1,72 @@
-# Forgein
+# forgein
 
-**The portable context layer for AI coding assistants.** Write your context once — every tool you use gets it.
+**Teach your AI once, use it everywhere.** Your stack, conventions and preferences live in one place; every Claude Code
+session starts with them, and the same context exports to ChatGPT, Gemini, Cursor, Windsurf and Copilot.
 
-→ [forgein.ai](https://forgein.ai) · [app.forgein.ai](https://app.forgein.ai) · [github.com/forgeinai/forgein](https://github.com/forgeinai/forgein)
+→ [forgein.ai](https://forgein.ai) · [app.forgein.ai](https://app.forgein.ai)
 
 ---
 
 ## Install
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/forgeinai/forgein/main/install.sh | bash
+curl -fsSL https://app.forgein.ai/cli/install | bash
+forgein login     # approve in your browser
+forgein setup     # load your context into every Claude Code session
 ```
 
-One file drops into `~/.claude/commands/forgein.md`. Open a new Claude Code session — `/forgein` appears immediately. No server dependency. Works offline.
+The installer downloads the `forgein` binary for your Mac or Linux machine from this repo's
+[releases](https://github.com/forgeinai/forgein/releases), checks it against `SHA256SUMS`, puts it in `~/.forgein/bin`
+(linked from `~/.local/bin`), and installs the `/forgein` skill for Claude Code. No sudo, no Node or Python needed.
+Source: [`cli/`](cli/) (MIT).
 
 ---
 
-## What it does
+## How it works
 
-**Local (zero server, MIT, free forever):**
-- `/forgein mem` — manage memory files across Claude sessions
-- `/forgein sec` — heuristic security scan on staged git changes
-- `/forgein optimize` — discover and install skills matched to your workflow
+- **Memories stay with their project by default.** Claude Code already keeps per-project memories; `forgein sync`
+  backs them up and brings them to your other machines.
+- **Mark a memory with a context to share it everywhere**: `forgein promote stack.md --ctx work` (or `context: work` in
+  its frontmatter, or `/forgein mem add … everywhere`). Contexts: work, home, family (home and family are Pro).
+- **Every Claude Code session starts with your context**: `forgein setup` adds a SessionStart hook that runs
+  `forgein inject`. Works offline from a local copy.
+- **Other tools** get the same context, two ways:
 
-**Cloud sync (free account at [app.forgein.ai](https://app.forgein.ai)):**
-- `/forgein auth` — connect your local CLI to your forgein account
-- `/forgein mem sync` — push your memory files to the cloud
-- `/forgein export <target>` — write your context into any AI tool's native format
-
-Once synced, every adapter below stays current automatically after every `mem sync`.
-
----
-
-## Adapters — 7 tools, one context store
-
-| Adapter | What it writes | How |
+| Tool | How | Kind |
 |---|---|---|
-| **Claude Code** | Reads your memory files via the `/forgein` skill — run `/forgein mem sync` to push, no auto-injection | `/forgein mem sync` |
-| **MCP Server** | JSON-RPC 2.0 over stateless HTTP, auto-discovered at `/.well-known/mcp` | `api.forgein.ai/api/adapters/mcp` |
-| **Cursor** | `.cursorrules` (or `~/.cursor/rules` globally) | `/forgein export cursor` |
-| **Windsurf** | `.windsurfrules` (or Cascade global memory) | `/forgein export windsurf` |
-| **GitHub Copilot** | `.github/copilot-instructions.md` | `/forgein export copilot` |
-| **ChatGPT** | Custom Instructions (two-field format) | `/forgein export chatgpt` |
-| **Gemini** | Gems system prompt | `/forgein export gemini` |
+| **Claude Code** | SessionStart hook (`forgein setup`) | Live: every new session |
+| **MCP clients** (Claude Code, Cursor, Claude Desktop) | `api.forgein.ai/api/adapters/mcp` with your token | Live: read on request |
+| **Cursor** | `.cursorrules` | Export: `forgein export cursor` |
+| **Windsurf** | `.windsurfrules` | Export: `forgein export windsurf` |
+| **GitHub Copilot** | `.github/copilot-instructions.md` | Export: `forgein export copilot` |
+| **ChatGPT** | Custom Instructions text to paste | Export: `forgein export chatgpt` |
+| **Gemini** | Gem instructions text to paste | Export: `forgein export gemini` |
 
-All 7 adapters are free. None are gated to Pro.
-
-The MCP adapter is protocol-native — any MCP-compatible client (Claude Desktop, Cursor, Windsurf Cascade) can connect directly without the CLI.
+Exports are snapshots: run them again after your context changes.
 
 ---
 
 ## Commands
 
 ```
-/forgein auth                    Authenticate CLI with your forgein account
-
-/forgein mem                     List all memories (default)
-/forgein mem list                List memories grouped by type
-/forgein mem search <query>      Search memory bodies
-/forgein mem add <type> <text>   Add a new memory
-/forgein mem prune               Remove stale memories interactively
-/forgein mem audit               Check index for structural issues
-/forgein mem sync                Sync memory files with forgein cloud
-
-/forgein export cursor           Write context to .cursorrules
-/forgein export windsurf         Write context to .windsurfrules
-/forgein export copilot          Write context to .github/copilot-instructions.md
-/forgein export chatgpt          Format context as ChatGPT Custom Instructions
-/forgein export gemini           Format context as a Gemini Gem system prompt
-
-/forgein sec                     Security check on staged git changes
-/forgein sec <path>              Security check on a file or directory
-
-/forgein optimize                Discover and install skills for your workflow
+forgein login | logout          Sign in (browser approval) / sign out and revoke this machine's token
+forgein who                     What your AI tools know right now
+forgein ctx [work|home|family]  Show or switch the active context
+forgein sync [--dry-run]        Sync this project's memories (the first sync only shows the plan)
+forgein promote <file> --ctx X  Share a memory with every AI tool (--project to undo)
+forgein forget <file>           Delete a memory here and in the cloud
+forgein inject                  Print your context (what the Claude Code hook loads)
+forgein export <tool>           cursor · windsurf · copilot · chatgpt · gemini
+forgein setup [--remove]        Add or remove the Claude Code SessionStart hook
 ```
+
+Inside Claude Code, `/forgein` wraps the same commands and adds `mem list|search|add|prune|audit`, `optimize` (skill
+recommendations) and `sec` (security review of staged changes). The skill never reads your token; the CLI does.
+
+**Free:** one machine, the work context, all exports. **Pro ($4.99/month):** more machines, home and family contexts,
+team sharing.
 
 ---
-
-## How it works
-
-### Cloud sync flow
-
-```
-/forgein auth
-  → checks ~/.config/forgein/token
-  → if missing or stale: prompts user to create token at app.forgein.ai/tokens
-  → stores token at ~/.config/forgein/token (chmod 600)
-
-/forgein mem sync
-  → computes sha256 of each local memory file
-  → diffs against cloud manifest from api.forgein.ai/api/memory/files
-  → pushes changed files, pulls files added from another machine
-  → auto-runs /forgein export for any adapter files already present in project
-
-/forgein export cursor
-  → reads token from ~/.config/forgein/token
-  → calls api.forgein.ai/api/adapters/cursor
-  → writes response to .cursorrules in project root
-```
 
 ### `/forgein optimize` — algorithm
 
@@ -151,6 +120,7 @@ name: feedback-commits
 description: Commit message rules — no Claude/AI attribution
 metadata:
   type: feedback        # user | feedback | project | reference
+context: work           # optional: share with every AI tool (work | home | family)
 ---
 
 Commit messages must not mention Claude, AI, or any collaboration.
@@ -168,7 +138,7 @@ Commit messages must not mention Claude, AI, or any collaboration.
 | `add <type> <content>` | Write new file with frontmatter, append pointer to MEMORY.md |
 | `prune` | For each memory, verify referenced artifacts still exist (PRs, files, functions). Flag stale. |
 | `audit` | Structural checks: broken links, duplicates, missing frontmatter, lines > 150 chars |
-| `sync` | Push/pull from forgein cloud. Requires `/forgein auth` first. |
+| `sync` | `forgein sync`: back up and bring this project's memories to your other machines; memories with a `context:` go to every AI tool. Sign in first with `forgein login`. |
 
 Memory types:
 - **user** — who the user is, expertise, working style
@@ -279,17 +249,15 @@ The skill file is the product. It tells Claude: what the user wants, what tools 
 
 | | Free | Pro ($4.99/mo) | Team |
 |---|---|---|---|
-| All 7 adapters + MCP server | ✓ | ✓ | ✓ |
-| Memory projects | 3 | Unlimited | Unlimited |
-| Files per project | 100 | Unlimited | Unlimited |
+| All exports + MCP server + Claude Code hook | ✓ | ✓ | ✓ |
+| Machines (signed-in CLIs / API tokens) | 1 | 10 | 10 |
 | Contexts (Work/Home/Family) | Work only | All 3 | All 3 |
 | Private skills | — | ✓ | ✓ |
 | Team memory sharing | — | — | ✓ |
 | Org baseline templates | — | — | ✓ |
 | AI adoption analytics | — | — | ✓ |
-| API tokens | 1 | 5 | Unlimited |
 
-The portability mechanism — every adapter, the full MCP server — is free. Pro gates scale (more projects, more contexts). Team gates organizational features.
+The portability mechanism — every adapter, the full MCP server — is free. Pro adds machines and contexts. Team gates organizational features.
 
 ---
 

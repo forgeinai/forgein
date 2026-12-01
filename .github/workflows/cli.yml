@@ -1,0 +1,82 @@
+name: CLI
+
+on:
+  push:
+    branches: [main]
+    paths: ['cli/**', 'install.sh', '.github/workflows/cli.yml']
+    tags: ['cli-v*']
+  pull_request:
+    paths: ['cli/**', 'install.sh', '.github/workflows/cli.yml']
+
+permissions:
+  contents: write
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: cli } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with: { bun-version: 1.3.1 }
+      - run: bun install
+      - run: bunx tsc --noEmit
+      - run: bun run test
+      - run: bash -n ../install.sh
+
+  # Mac binaries are built and ad-hoc signed on macOS (Apple Silicon won't run an unsigned binary);
+  # Linux binaries cross-compile.
+  build-macos:
+    if: startsWith(github.ref, 'refs/tags/cli-v')
+    needs: test
+    runs-on: macos-latest
+    defaults: { run: { working-directory: cli } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with: { bun-version: 1.3.1 }
+      - run: bun install
+      - run: |
+          for arch in arm64 x64; do
+            bun build src/index.ts --compile --minify --target=bun-darwin-$arch --outfile dist/forgein-darwin-$arch
+            codesign --force --sign - --identifier ai.forgein.cli dist/forgein-darwin-$arch
+            codesign --verify dist/forgein-darwin-$arch
+          done
+          ./dist/forgein-darwin-arm64 version
+      - uses: actions/upload-artifact@v4
+        with: { name: darwin, path: cli/dist/forgein-darwin-* }
+
+  build-linux:
+    if: startsWith(github.ref, 'refs/tags/cli-v')
+    needs: test
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: cli } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with: { bun-version: 1.3.1 }
+      - run: bun install
+      - run: |
+          for arch in x64 arm64; do
+            bun build src/index.ts --compile --minify --target=bun-linux-$arch --outfile dist/forgein-linux-$arch
+          done
+          ./dist/forgein-linux-x64 version
+      - uses: actions/upload-artifact@v4
+        with: { name: linux, path: cli/dist/forgein-linux-* }
+
+  release:
+    needs: [build-macos, build-linux]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { path: out, merge-multiple: true }
+      - name: Checksums and GitHub release
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          cd out
+          sha256sum forgein-* > SHA256SUMS
+          cat SHA256SUMS
+          tag="${GITHUB_REF_NAME}"
+          gh release create "$tag" forgein-* SHA256SUMS --repo "$GITHUB_REPOSITORY" \
+            --title "forgein CLI ${tag#cli-v}" --notes "Install: \`curl -fsSL https://app.forgein.ai/cli/install | bash\` · Checksums in SHA256SUMS."

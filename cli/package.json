@@ -1,0 +1,18 @@
+{
+  "name": "forgein",
+  "version": "0.5.0",
+  "description": "forgein CLI — teach your AI once, use it everywhere",
+  "license": "MIT",
+  "type": "module",
+  "bin": { "forgein": "dist/forgein.js" },
+  "files": ["dist"],
+  "engines": { "node": ">=20" },
+  "repository": { "type": "git", "url": "https://github.com/forgeinai/forgein.git", "directory": "cli" },
+  "scripts": {
+    "dev": "bun run src/index.ts",
+    "build": "bun build src/index.ts --target=node --outfile dist/forgein.js",
+    "typecheck": "tsc --noEmit",
+    "test": "HOME=$(mktemp -d) bun test"
+  },
+  "devDependencies": { "@types/node": "^22.0.0", "typescript": "^5.6.3" }
+}
