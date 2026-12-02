@@ -35,7 +35,7 @@ Source: [`cli/`](cli/) (MIT).
 | Tool | How | Kind |
 |---|---|---|
 | **Claude Code** | SessionStart hook (`forgein setup`) | Live: every new session |
-| **MCP clients** (Claude Code, Cursor, Claude Desktop) | `api.forgein.ai/api/adapters/mcp` with your token | Live: read on request |
+| **MCP apps** (Claude, ChatGPT, Claude Code, Cursor…) | `https://api.forgein.ai/mcp`: sign in with forgein (OAuth), no token to copy. Tools: get_context, search_memory, save_memory ([how to connect](https://app.forgein.ai/docs/mcp)) | Live: read and save on request |
 | **Cursor** | `.cursorrules` | Export: `forgein export cursor` |
 | **Windsurf** | `.windsurfrules` | Export: `forgein export windsurf` |
 | **GitHub Copilot** | `.github/copilot-instructions.md` | Export: `forgein export copilot` |
