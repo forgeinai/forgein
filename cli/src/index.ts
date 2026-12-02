@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
-import { VERSION, TOKEN_FILE, readToken, writeToken, readState, writeState, deviceId, type Context } from './config.js';
+import { VERSION, TOKEN_FILE, CONFIG_DIR, readToken, writeToken, readState, writeState, deviceId, type Context } from './config.js';
 import { api, ApiError } from './api.js';
 import { locateProject, localFiles, withScope, ctxProjectPath, isContext, mirrorDir, type LocalFile } from './memory.js';
 import { installHook, removeHook, hookStatus } from './claude.js';
@@ -265,11 +265,41 @@ function readMirror(): { context: string; files: { filePath: string; content: st
   } catch { return null; }
 }
 
+/**
+ * Claude Code runs this at session start (SessionStart hook). It prints the governed context from the server: the
+ * org's baseline and policies, teammates' shared conventions for this project, and the user's own cross-tool context.
+ * The user's own project memory is left out (`own=0`) because Claude Code already loads it. The last result is cached
+ * for offline sessions; with no cache, it falls back to the local mirror of the user's own context.
+ */
+const INJECT_CACHE = path.join(CONFIG_DIR, 'inject-cache.md');
+const EMPTY = /No context files synced yet/;
+// Memory-file frontmatter (name:/description:/metadata: …) is noise in a session.
+const stripAllFrontmatter = (s: string) => s.replace(/(^|\n)---\n(?:name|description|metadata|type|context):[\s\S]*?\n---\n/g, '$1');
+
 async function inject() {
-  let ctx: { context: string; files: { filePath: string; content: string }[] } | null = null;
-  try { ctx = readToken() ? await refreshMirror() : null; } catch { ctx = readMirror(); }
-  if (!ctx) ctx = readMirror();
-  if (!ctx || ctx.files.length === 0) return; // nothing to load; stay silent in the session
+  let body: string | null = null;
+  if (readToken()) {
+    const proj = locateProject();
+    const q = new URLSearchParams(proj ? { projectPath: proj.key, own: '0' } : {});
+    try {
+      const qs = q.toString();
+      body = String(await api<string>(`/api/adapters/claude-code${qs ? `?${qs}` : ''}`, { timeoutMs: 4000 }));
+      fs.mkdirSync(CONFIG_DIR, { recursive: true });
+      fs.writeFileSync(INJECT_CACHE, body, { mode: 0o600 });
+    } catch {
+      try { body = fs.readFileSync(INJECT_CACHE, 'utf8'); } catch { body = null; }
+    }
+  }
+  if (body !== null) {
+    if (EMPTY.test(body) && !body.includes('## Org Policy')) return; // nothing to load; stay silent in the session
+    out('# Your forgein context');
+    out("The user's standing preferences, plus their organization's baseline and policies, synced by forgein. Follow them like CLAUDE.md; org policies take precedence.\n");
+    out(stripAllFrontmatter(body.replace(/^# forgein — .*\n+(> Auto-synced[^\n]*\n+)?/m, '')).trim());
+    return;
+  }
+  // Signed out (or never signed in): the local mirror of the user's own context, if any.
+  const ctx = readMirror();
+  if (!ctx || ctx.files.length === 0) return;
   out(`# Your forgein context (${ctx.context})`);
   out('These are the user\'s own standing preferences and conventions, synced by forgein. Follow them like CLAUDE.md.');
   for (const f of ctx.files) {
