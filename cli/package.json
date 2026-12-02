@@ -1,6 +1,6 @@
 {
   "name": "forgein",
-  "version": "0.5.0",
+  "version": "0.5.1",
   "description": "forgein CLI — teach your AI once, use it everywhere",
   "license": "MIT",
   "type": "module",

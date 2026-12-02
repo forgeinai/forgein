@@ -2,7 +2,7 @@ import os from 'node:os';
 import path from 'node:path';
 import fs from 'node:fs';
 
-export const VERSION = '0.5.0';
+export const VERSION = '0.5.1';
 export const API = (process.env['FORGEIN_API_URL'] ?? 'https://api.forgein.ai').replace(/\/$/, '');
 // HOME first: it's what users and tests expect to control; os.homedir() is the fallback.
 export const HOME = process.env['HOME'] || os.homedir();
