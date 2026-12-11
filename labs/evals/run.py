@@ -98,7 +98,8 @@ def one_trial(task, trial, args, system_prompt, prompt_sha, criteria, client_fac
         try:
             judge = model_judge(client, model=args.judge_model, criteria=criteria, task_input=task["input"],
                                 transcript=run.transcript, world=world, final_text=run.final_text)
-            judge_cost = cost_usd(args.judge_model, judge.pop("usage", {}))
+            judge_usage = judge.pop("usage", {})
+            judge_cost = 0.0 if args.mock else cost_usd(args.judge_model, judge_usage)
         except Exception as e:  # noqa: BLE001
             raise_if_fatal(e)
             judge = {"passed": False, "criteria": [], "error": f"{type(e).__name__}: {e}"}
@@ -112,7 +113,7 @@ def one_trial(task, trial, args, system_prompt, prompt_sha, criteria, client_fac
         steps=run.steps,
         stop_reason=run.stop_reason,
         usage=usage,
-        cost_usd=round(cost_usd(args.model, usage), 6),
+        cost_usd=0.0 if args.mock else round(cost_usd(args.model, usage), 6),
         judge_cost_usd=round(judge_cost, 6),
         latency_s=run.latency_s,
         transcript=run.transcript,
@@ -185,7 +186,8 @@ def main(argv=None) -> int:
         "config": {"model": args.model, "judge_model": None if args.no_judge else args.judge_model,
                    "effort": args.effort, "trials": k, "max_steps": args.max_steps, "mock": args.mock,
                    "prompt_file": args.prompt, "prompt_sha": prompt_sha, "prompt": template},
-        "pricing_usd_per_mtok": {m: PRICES.get(m) for m in {args.model, args.judge_model}},
+        # Mock runs: tokens are simulated, so no prices and no costs are recorded.
+        "pricing_usd_per_mtok": None if args.mock else {m: PRICES.get(m) for m in {args.model, args.judge_model}},
         "rubric": criteria,
         "tasks": tasks,
         "trials": trials,

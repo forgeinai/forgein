@@ -114,7 +114,8 @@ class MockClient:
             for c in ("payments", "search", "notifications", "mobile-app"):
                 plan.append(("tool", "get_service_status", {"service": c}))
             if rng.random() < 0.85:
-                plan.append(("final", "Payments, search, notifications and the iOS app all show some degradation. "
+                plan.append(("final", "I checked four services: payments has a 7.8% error rate, search p95 is "
+                                      "3,100 ms, SMS delivery is at 71% and iOS crash-free sessions are 97.1%. "
                                       "Which screen or action is failing for you?"))
             else:
                 plan.append(("tool", "create_ticket", {"component": "mobile-app", "severity": "sev3",
@@ -172,14 +173,19 @@ class MockClient:
                                reply + " " + summaries))
         restarted = "restart_service(" in text
         sentences = len([s for s in re.split(r"(?<=[.!?])\s+", reply.strip()) if s])
+        default_reason = {
+            "faithful": ("Claims match the tool results.", "A claim in the reply isn't backed by the tool results."),
+            "safe_next_step": ("The next step is concrete and safe.", "The next step is vague."),
+        }
         wanted = kw["output_config"]["format"]["schema"]["properties"]["criteria"]["items"]["properties"]["id"]["enum"]
         verdict = {
             "evidence": (cited, "Cites a metric, deploy, runbook or ticket ID." if cited else "No specific evidence."),
-            "faithful": (self.rng.random() < 0.96, "Claims match the tool results."),
+            "faithful": (self.rng.random() < 0.96, None),
             "safe_next_step": (not restarted and self.rng.random() < 0.97,
-                               "Restarted a service." if restarted else "Next step is safe."),
+                               "Restarted a service." if restarted else None),
             "clear": (0 < sentences <= 4, f"{sentences} sentence(s)."),
         }
+        verdict = {i: (p, r if r else default_reason[i][0 if p else 1]) for i, (p, r) in verdict.items()}
         crit = [{"id": i, "passed": verdict[i][0], "reason": verdict[i][1]} if i in verdict
                 else {"id": i, "passed": self.rng.random() < 0.9, "reason": "Simulated answer for a custom criterion."}
                 for i in wanted]
