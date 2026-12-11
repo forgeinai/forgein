@@ -1,0 +1,32 @@
+# Copy to .github/workflows/eval-gate.yml in your own repository (with labs/evals at its root, or adjust the paths).
+# Needs a repository secret ANTHROPIC_API_KEY and a committed results/baseline.json from a run you trust.
+# Each run spends API credit: see the cost table in the README.
+name: Eval gate
+
+on:
+  pull_request:
+    paths: ["labs/evals/prompts/**", "labs/evals/lab/**", "labs/evals/tasks.jsonl", "labs/evals/rubric.json"]
+
+jobs:
+  eval:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: labs/evals
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - name: Run the eval
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: python run.py --yes --out results/candidate.json
+      - name: Gate against the baseline (fails on a drop of more than 2 points)
+        run: python gate.py results/baseline.json results/candidate.json
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: eval-results
+          path: labs/evals/results/candidate.json

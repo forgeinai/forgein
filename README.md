@@ -266,3 +266,9 @@ The portability mechanism — every adapter, the full MCP server — is free. Pr
 MIT — CLI and skill files in this repo ([forgeinai/forgein](https://github.com/forgeinai/forgein))
 
 The hosted sync service at [app.forgein.ai](https://app.forgein.ai) is separate and not MIT-licensed.
+
+## Labs
+
+Hands-on labs for the [SAGE7 FDE and Head of AI bootcamp](https://sage7.ai/learn/fde-ai-leadership):
+
+- [`labs/evals`](labs/evals): Day 4, an eval that fails the build. Results open in [app.forgein.ai/labs/evals](https://app.forgein.ai/labs/evals).
